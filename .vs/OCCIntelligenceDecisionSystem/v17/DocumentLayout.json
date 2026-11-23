@@ -1,0 +1,88 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|d:\\d\\citilink\\andi\\aplikasi\\qg\\cl\\occintelligencedecisionsystem\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|d:\\d\\citilink\\andi\\aplikasi\\qg\\cl\\occintelligencedecisionsystem\\wwwroot\\index.html||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|solutionrelative:wwwroot\\index.html||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|d:\\d\\citilink\\andi\\aplikasi\\qg\\cl\\occintelligencedecisionsystem\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|d:\\d\\citilink\\andi\\aplikasi\\qg\\cl\\occintelligencedecisionsystem\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{D4082F14-96E6-4440-9F5D-9DC887F42AA9}|OCCIntelligenceDecisionSystem.csproj|solutionrelative:properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 3,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "launchSettings.json",
+              "DocumentMoniker": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\Properties\\launchSettings.json",
+              "RelativeDocumentMoniker": "Properties\\launchSettings.json",
+              "ToolTip": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\Properties\\launchSettings.json",
+              "RelativeToolTip": "Properties\\launchSettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABYAAAAcAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-11-21T13:57:29.648Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAMAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-04-01T03:38:13.653Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "index.html",
+              "DocumentMoniker": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\wwwroot\\index.html",
+              "RelativeDocumentMoniker": "wwwroot\\index.html",
+              "ToolTip": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\wwwroot\\index.html",
+              "RelativeToolTip": "wwwroot\\index.html",
+              "ViewState": "AgIAAAUEAAAAAAAAAAAUwK8DAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001512|",
+              "WhenOpened": "2026-04-01T03:57:43.823Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Program.cs",
+              "DocumentMoniker": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAACsAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-01T02:32:48.952Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

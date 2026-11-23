@@ -1,0 +1,1488 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#11161d">
+    <title>Citilink OCC - Live Flight Operations</title>
+    <link rel="icon" href="/favicon.ico">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/js/leaflet.rotatedMarker.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --ctv-green: #89C765;
+            --ctv-green-dark: #3f7d2c;
+            --brand-dark: #0b3d2e;
+            --topbar: #11161d;
+            --panel: #ffffff;
+            --ink: #0f172a;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --soft: #f8fafc;
+            --yellow: #ffd54a;
+            --alert: #ef4444;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: #0b0e14;
+            color: var(--ink);
+            overflow: hidden;
+        }
+
+        /* ---------- TOP BAR ---------- */
+        #topbar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 58px;
+            z-index: 1300;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 0 16px;
+            background: linear-gradient(180deg, #171e27, #0f141a);
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+            color: #e5edf5;
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; min-width: 265px; }
+
+        .brand-mark {
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            background: var(--ctv-green);
+            color: #0b2a1e;
+            display: grid; place-items: center;
+            font-size: 16px;
+            box-shadow: 0 4px 14px rgba(137, 199, 101, .3);
+        }
+
+        .brand-name { font-weight: 700; letter-spacing: 1.4px; font-size: 14px; white-space: nowrap; }
+        .brand-name b { color: var(--ctv-green); }
+
+        .brand-sub {
+            font-size: 11px;
+            color: #94a3b8;
+            border-left: 1px solid rgba(255, 255, 255, .15);
+            padding-left: 10px;
+            white-space: nowrap;
+        }
+
+        .search {
+            flex: 1;
+            max-width: 520px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 38px;
+            padding: 0 12px;
+            background: #fff;
+            border-radius: 9px;
+            color: #64748b;
+            transition: box-shadow .15s;
+        }
+
+        .search:focus-within { box-shadow: 0 0 0 3px rgba(137, 199, 101, .35); }
+        .search.not-found { box-shadow: 0 0 0 3px rgba(239, 68, 68, .45); }
+
+        .search input {
+            flex: 1;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font: inherit;
+            font-size: 14px;
+            color: var(--ink);
+        }
+
+        .search kbd {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 10px;
+            color: #64748b;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
+
+        .top-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: rgba(137, 199, 101, .14);
+            color: var(--ctv-green);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .9px;
+        }
+
+        .live-pill.offline { background: rgba(239, 68, 68, .15); color: #f87171; }
+        .live-pill.offline .dot { background: #ef4444; animation: none; }
+
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--ctv-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(137, 199, 101, .55); }
+            70% { box-shadow: 0 0 0 7px rgba(137, 199, 101, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(137, 199, 101, 0); }
+        }
+
+        #utc-clock { font-family: 'Roboto Mono', monospace; font-size: 12px; letter-spacing: .5px; }
+
+        .decisions-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 30px;
+            padding: 0 10px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, .07);
+            color: #dbe4ee;
+            font: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .3px;
+            cursor: pointer;
+            transition: background .15s, border-color .15s;
+        }
+
+        .decisions-btn:hover { background: rgba(255, 255, 255, .13); }
+        .decisions-btn i { color: var(--ctv-green); }
+
+        .decisions-btn .decisions-count {
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .14);
+            color: #fff;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 10px;
+            display: inline-grid;
+            place-items: center;
+        }
+
+        .decisions-btn.has-warning { border-color: rgba(245, 158, 11, .55); }
+        .decisions-btn.has-warning .decisions-count { background: #f59e0b; color: #11161d; }
+        .decisions-btn.has-critical { border-color: rgba(239, 68, 68, .6); }
+        .decisions-btn.has-critical .decisions-count { background: #ef4444; color: #fff; }
+
+        /* ---------- MAP ---------- */
+        #map-wrap { position: fixed; inset: 58px 0 0 0; }
+        #map { position: absolute; inset: 0; background: #dfe7ef; }
+        .leaflet-container { background: #dfe7ef; font-family: inherit; }
+
+        /* ---------- LEFT PANEL ---------- */
+        .panel {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            bottom: 12px;
+            width: 364px;
+            z-index: 1100;
+            background: var(--panel);
+            border-radius: 14px;
+            border: 1px solid rgba(15, 23, 42, .06);
+            box-shadow: 0 18px 50px rgba(2, 8, 20, .38);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .panel::-webkit-scrollbar { width: 6px; }
+        .panel::-webkit-scrollbar-thumb { background: #d7dde5; border-radius: 3px; }
+
+        .hero {
+            position: relative;
+            flex: 0 0 auto;
+            height: 116px;
+            background: linear-gradient(135deg, #0b3d2e 0%, #1f5c3f 58%, #3c8a5a 100%);
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(120% 110% at 100% 0%, rgba(137, 199, 101, .38), transparent 55%);
+        }
+
+        .hero-plane {
+            position: absolute;
+            right: -18px;
+            bottom: -26px;
+            width: 156px;
+            height: 156px;
+            fill: #ffffff;
+            opacity: .12;
+            transform: rotate(-14deg);
+        }
+
+        .hero-chip {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .18);
+            background: rgba(255, 255, 255, .14);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            backdrop-filter: blur(4px);
+        }
+
+        .hero-text {
+            position: absolute;
+            left: 16px;
+            bottom: 14px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            color: #fff;
+        }
+
+        .hero-text .airline { font-size: 20px; font-weight: 700; }
+        .hero-text .hero-sub { font-size: 11px; color: rgba(255, 255, 255, .75); }
+
+        .flight-head { flex: 0 0 auto; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+
+        .flight-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+        .flight-title h1 {
+            margin: 0;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 27px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            color: #0b1b2b;
+        }
+
+        .phase {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            background: #eef2f7;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        .phase.climb { background: #e7f7ec; color: #1b7a3d; }
+        .phase.descent { background: #fdecec; color: #b4232a; }
+        .phase.cruise { background: #e8f1fd; color: #1d4ed8; }
+        .phase.ground { background: #f1f5f9; color: #475569; }
+
+        .flight-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+            font-size: 10.5px;
+            letter-spacing: .6px;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .flight-meta span { display: inline-flex; align-items: center; gap: 5px; }
+        .flight-meta .brand-tag { color: var(--ctv-green-dark); font-weight: 700; }
+
+        .stats {
+            flex: 0 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 12px 13px;
+            border-right: 1px solid var(--line);
+        }
+
+        .stat:last-child { border-right: 0; }
+
+        .stat .label {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .stat .value {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 16.5px;
+            font-weight: 700;
+            color: #0b1b2b;
+            white-space: nowrap;
+        }
+
+        .stat .value small { font-family: 'Roboto', sans-serif; font-size: 9.5px; font-weight: 500; color: var(--muted); }
+
+        .subbar {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 16px;
+            background: var(--soft);
+            border-bottom: 1px solid var(--line);
+            font-size: 10.5px;
+            color: var(--muted);
+        }
+
+        .subbar i { margin-right: 4px; }
+
+        .section { flex: 0 0 auto; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            color: #334155;
+        }
+
+        .decision-section { background: linear-gradient(180deg, #f8fbf9, #ffffff); }
+        .decision-stamp { font-size: 9px; font-weight: 500; letter-spacing: .3px; text-transform: none; color: #94a3b8; }
+
+        .decision-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+        .decision-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            white-space: nowrap;
+        }
+
+        .decision-badge.normal { background: #e7f7ec; color: #1b7a3d; }
+        .decision-badge.watch { background: #e8f1fd; color: #1d4ed8; }
+        .decision-badge.warning { background: #fef3c7; color: #b45309; }
+        .decision-badge.critical { background: #fee2e2; color: #b91c1c; }
+
+        .decision-score { font-family: 'Roboto Mono', monospace; font-size: 10px; color: #64748b; }
+
+        .decision-headline { margin-top: 7px; font-size: 13px; font-weight: 700; line-height: 1.3; color: #0f172a; }
+
+        .decision-reasons { margin: 7px 0 0; padding-left: 15px; font-size: 11px; line-height: 1.45; color: #475569; }
+        .decision-reasons:empty { display: none; }
+
+        .decision-action-box {
+            margin-top: 9px;
+            padding: 8px 10px;
+            border-left: 3px solid var(--ctv-green);
+            border-radius: 0 7px 7px 0;
+            background: #f0f7f2;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #14532d;
+        }
+
+        .decision-action-box b {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 8.5px;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: #3f7d2c;
+        }
+
+        .decision-action-box.critical { border-left-color: #ef4444; background: #fef2f2; color: #7f1d1d; }
+        .decision-action-box.critical b { color: #b91c1c; }
+        .decision-action-box.warning { border-left-color: #f59e0b; background: #fffbeb; color: #78350f; }
+        .decision-action-box.warning b { color: #b45309; }
+        .decision-action-box.watch { border-left-color: #3b82f6; background: #eff6ff; color: #1e3a8a; }
+        .decision-action-box.watch b { color: #1d4ed8; }
+
+        .decision-impact { margin-top: 7px; font-size: 10px; line-height: 1.4; color: #64748b; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+
+        .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+        .info span {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: .7px;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+
+        .info b {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .recent { flex: 1 1 auto; min-height: 120px; border-bottom: 0; }
+
+        .recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 190px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .recent-list::-webkit-scrollbar { width: 6px; }
+        .recent-list::-webkit-scrollbar-thumb { background: #d7dde5; border-radius: 3px; }
+
+        .recent-row {
+            display: grid;
+            grid-template-columns: 62px 1fr 1fr;
+            gap: 8px;
+            align-items: center;
+            padding: 7px 9px;
+            border: 1px solid #eef2f7;
+            border-radius: 8px;
+            background: var(--soft);
+            font-size: 11px;
+            color: #334155;
+        }
+
+        .recent-row .t { font-family: 'Roboto Mono', monospace; font-size: 10.5px; color: #64748b; }
+        .recent-row .a { font-family: 'Roboto Mono', monospace; font-weight: 600; }
+        .recent-row .s { font-family: 'Roboto Mono', monospace; text-align: right; color: #64748b; }
+
+        .empty-msg { padding: 6px 2px; font-size: 11.5px; color: #94a3b8; }
+
+        .panel-footer {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: var(--soft);
+            border-top: 1px solid var(--line);
+            font-size: 10.5px;
+            color: #64748b;
+        }
+
+        .panel-footer i { margin-right: 4px; }
+
+        /* ---------- DECISION BOARD ---------- */
+        .decision-backdrop[hidden], .decision-modal[hidden] { display: none; }
+
+        .decision-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1390;
+            background: rgba(3, 8, 16, .55);
+            backdrop-filter: blur(2px);
+        }
+
+        .decision-modal {
+            position: fixed;
+            z-index: 1400;
+            top: 76px;
+            right: 16px;
+            bottom: 16px;
+            width: min(420px, calc(100vw - 32px));
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 24px 70px rgba(2, 8, 20, .45);
+            overflow: hidden;
+        }
+
+        .decision-modal header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 16px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .decision-modal h2 { margin: 0; font-size: 15px; color: #0b1b2b; }
+        .decision-modal header p { margin: 3px 0 0; font-size: 10.5px; color: var(--muted); }
+
+        .decision-modal header button {
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: 7px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .decision-modal header button:hover { background: #e2e8f0; }
+
+        .decision-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .decision-row {
+            padding: 10px 11px;
+            border: 1px solid var(--line);
+            border-left: 4px solid #94a3b8;
+            border-radius: 9px;
+            background: var(--soft);
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+        .decision-row:hover { background: #fff; }
+        .decision-row.critical { border-left-color: #ef4444; }
+        .decision-row.warning { border-left-color: #f59e0b; }
+        .decision-row.watch { border-left-color: #3b82f6; }
+
+        .decision-row .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .decision-row .row-top b { font-family: 'Roboto Mono', monospace; font-size: 12.5px; color: #0f172a; }
+        .decision-row .row-sub { margin-top: 4px; font-size: 11px; font-weight: 600; color: #334155; }
+        .decision-row .row-action { margin-top: 3px; font-size: 10.5px; line-height: 1.4; color: #64748b; }
+
+        /* ---------- MAP CHROME ---------- */
+        .live-count {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 1050;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, .86);
+            border: 1px solid rgba(255, 255, 255, .08);
+            color: #e2e8f0;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: .3px;
+            backdrop-filter: blur(6px);
+        }
+
+        #map-controls {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #map-controls button {
+            width: 38px;
+            height: 38px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            color: #1f2937;
+            font-size: 14px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(2, 8, 20, .3);
+            transition: background .15s, color .15s;
+        }
+
+        #map-controls button:hover { background: var(--ctv-green); color: #0b2a1e; }
+
+        #toolbar {
+            position: absolute;
+            left: calc(50% + 165px);
+            bottom: 16px;
+            transform: translateX(-50%);
+            z-index: 1050;
+            display: flex;
+            gap: 4px;
+            padding: 6px;
+            background: rgba(15, 22, 31, .92);
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 13px;
+            box-shadow: 0 14px 40px rgba(2, 8, 20, .42);
+            backdrop-filter: blur(8px);
+        }
+
+        .tool {
+            min-width: 68px;
+            padding: 7px 10px 6px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #aeb9c7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+            font-size: 9.5px;
+            letter-spacing: .4px;
+            cursor: pointer;
+            transition: background .15s, color .15s;
+        }
+
+        .tool i { font-size: 15px; }
+        .tool:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+        .tool.active { background: rgba(137, 199, 101, .16); color: var(--ctv-green); }
+        .tool.action { border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 0 9px 9px 0; margin-left: 4px; padding-left: 14px; }
+
+        #alert-container {
+            position: absolute;
+            top: 64px;
+            right: 12px;
+            z-index: 1200;
+            width: 330px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .alert-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            background: #fff;
+            border-left: 4px solid var(--alert);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(2, 8, 20, .28);
+            font-size: 12px;
+            color: var(--ink);
+            transition: opacity .2s, transform .2s;
+        }
+
+        .alert-item strong { font-size: 10.5px; letter-spacing: .5px; text-transform: uppercase; color: #b91c1c; }
+        .alert-item .msg { margin-top: 3px; font-size: 11.5px; color: #334155; }
+        .alert-item time { font-size: 10px; color: #94a3b8; white-space: nowrap; }
+
+        /* ---------- AIRCRAFT MARKERS ---------- */
+        .plane-marker { background: none; border: 0; }
+        .plane-marker svg { display: block; transition: transform .15s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+        .plane-marker svg path { fill: var(--yellow); stroke: #1f2937; stroke-width: .8; paint-order: stroke; }
+        .plane-marker:hover svg { transform: scale(1.15); }
+
+        .plane-marker.selected svg {
+            transform: scale(1.22);
+            filter: drop-shadow(0 0 7px rgba(137, 199, 101, .95));
+        }
+
+        .plane-marker.selected svg path { fill: var(--ctv-green); stroke: #0b3d2e; }
+
+        .plane-marker.risk-critical:not(.selected) svg path { fill: #ff5252; stroke: #fff; }
+        .plane-marker.risk-critical:not(.selected) svg {
+            filter: drop-shadow(0 0 8px rgba(239, 68, 68, .95));
+            animation: riskPulse 1.6s infinite;
+        }
+
+        .plane-marker.risk-warning:not(.selected) svg { filter: drop-shadow(0 0 6px rgba(245, 158, 11, .9)); }
+
+        @keyframes riskPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .6; }
+        }
+
+        .leaflet-tooltip.flight-label {
+            padding: 4px 8px;
+            border: 0;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, .92);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .3px;
+            box-shadow: none;
+        }
+
+        .leaflet-tooltip.flight-label::before { display: none; }
+
+        @media (max-width: 860px) {
+            .brand-sub { display: none; }
+            .brand { min-width: auto; }
+            .search kbd { display: none; }
+            .panel { width: min(330px, calc(100vw - 24px)); }
+            #utc-clock { display: none; }
+            #toolbar { left: auto; right: 12px; transform: none; }
+            .decisions-btn .decisions-label { display: none; }
+            .decision-modal { top: 68px; right: 10px; bottom: 10px; }
+        }
+
+        @media (max-width: 640px) {
+            .brand-name { display: none; }
+            .tool { min-width: 54px; }
+            #toolbar { bottom: 10px; right: 10px; }
+            .panel { bottom: 78px; }
+            .decision-modal { top: 64px; left: 10px; right: 10px; width: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="topbar">
+        <div class="brand">
+            <span class="brand-mark"><i class="fa-solid fa-plane"></i></span>
+            <span class="brand-name">CITILINK&nbsp;<b>OCC</b></span>
+            <span class="brand-sub">Live Flight Operations</span>
+        </div>
+
+        <div class="search" id="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="search-input" type="text" placeholder="Find callsign (e.g. CTV918)" autocomplete="off" spellcheck="false">
+            <kbd>Enter</kbd>
+        </div>
+
+        <div class="top-right">
+            <button type="button" class="decisions-btn" id="decisions-open" title="Open OCC decision board">
+                <i class="fa-solid fa-brain"></i>
+                <span class="decisions-label">Decisions</span>
+                <span class="decisions-count" id="decisions-count">0</span>
+            </button>
+            <span class="live-pill" id="conn-pill"><span class="dot"></span><span>LIVE</span></span>
+            <span id="utc-clock">--:--:-- UTC</span>
+        </div>
+    </header>
+
+    <main id="map-wrap">
+        <div id="map"></div>
+
+        <div class="live-count"><span class="dot"></span><span id="count-text">0 aircraft live</span></div>
+
+        <aside class="panel" id="panel">
+            <div class="hero">
+                <svg class="hero-plane" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 16v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+                <span class="hero-chip"><span class="dot"></span>LIVE ADS-B</span>
+                <div class="hero-text">
+                    <span class="airline">Citilink</span>
+                    <span class="hero-sub">Real-time flight monitoring &amp; decision support</span>
+                </div>
+            </div>
+
+            <div class="flight-head">
+                <div class="flight-title">
+                    <h1 id="det-callsign">—</h1>
+                    <span class="phase" id="det-phase">WAITING</span>
+                </div>
+                <div class="flight-meta">
+                    <span class="brand-tag"><i class="fa-solid fa-plane"></i> Citilink</span>
+                    <span id="det-hex">HEX —</span>
+                    <span><i class="fa-solid fa-satellite-dish"></i> ADS-B</span>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <span class="label">Altitude</span>
+                    <span class="value" id="det-alt">—</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Ground speed</span>
+                    <span class="value" id="det-speed">—</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Vertical speed</span>
+                    <span class="value" id="det-vs">—</span>
+                </div>
+            </div>
+
+            <div class="subbar">
+                <span id="det-updated"><i class="fa-solid fa-clock"></i> Waiting for data</span>
+                <span id="det-country">—</span>
+            </div>
+
+            <div class="section decision-section">
+                <div class="section-title">
+                    <span><i class="fa-solid fa-brain"></i> OCC Intelligence</span>
+                    <span class="decision-stamp" id="decision-stamp">rule engine</span>
+                </div>
+                <div class="decision-top">
+                    <span class="decision-badge normal" id="decision-level">NORMAL</span>
+                    <span class="decision-score" id="decision-score">risk 0/100</span>
+                </div>
+                <div class="decision-headline" id="decision-headline">Nominal operations</div>
+                <ul class="decision-reasons" id="decision-reasons"></ul>
+                <div class="decision-action-box" id="decision-action-box">
+                    <b>Recommended action</b>
+                    <span id="decision-actions">Continue monitoring.</span>
+                </div>
+                <div class="decision-impact" id="decision-impact">No immediate action required.</div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Flight data</div>
+                <div class="info-grid">
+                    <div class="info"><span>Latitude</span><b id="det-lat">—</b></div>
+                    <div class="info"><span>Longitude</span><b id="det-lon">—</b></div>
+                    <div class="info"><span>Track</span><b id="det-hdg">—</b></div>
+                    <div class="info"><span>Squawk</span><b id="det-squawk">—</b></div>
+                    <div class="info"><span>Baro altitude</span><b id="det-baro">—</b></div>
+                    <div class="info"><span>Geo altitude</span><b id="det-geo">—</b></div>
+                    <div class="info"><span>On ground</span><b id="det-ground">—</b></div>
+                    <div class="info"><span>ICAO24</span><b id="det-icao">—</b></div>
+                    <div class="info"><span>Route</span><b id="det-route">—</b></div>
+                    <div class="info"><span>First seen</span><b id="det-first">—</b></div>
+                    <div class="info"><span>Data source</span><b id="data-source">OpenSky</b></div>
+                </div>
+            </div>
+
+            <div class="section recent">
+                <div class="section-title">Recent positions</div>
+                <div class="recent-list" id="recent-list">
+                    <div class="empty-msg">Waiting for positions…</div>
+                </div>
+            </div>
+
+            <div class="panel-footer">
+                <span id="panel-source"><i class="fa-solid fa-satellite-dish"></i> OpenSky Network</span>
+                <span id="refresh-label">Refresh 30s</span>
+            </div>
+        </aside>
+
+        <div id="map-controls">
+            <button type="button" id="zoom-in" title="Zoom in"><i class="fa-solid fa-plus"></i></button>
+            <button type="button" id="zoom-out" title="Zoom out"><i class="fa-solid fa-minus"></i></button>
+            <button type="button" id="fit-all" title="Fit all aircraft"><i class="fa-solid fa-expand"></i></button>
+        </div>
+
+        <div id="toolbar">
+            <button type="button" class="tool active" data-filter="all"><i class="fa-solid fa-layer-group"></i><span>All</span></button>
+            <button type="button" class="tool" data-filter="climb"><i class="fa-solid fa-arrow-trend-up"></i><span>Climbing</span></button>
+            <button type="button" class="tool" data-filter="descent"><i class="fa-solid fa-arrow-trend-down"></i><span>Descending</span></button>
+            <button type="button" class="tool" data-filter="ground"><i class="fa-solid fa-plane-arrival"></i><span>Ground</span></button>
+            <button type="button" class="tool action" id="focus-selected"><i class="fa-solid fa-crosshairs"></i><span>Focus</span></button>
+        </div>
+
+        <div id="alert-container"></div>
+    </main>
+
+    <div class="decision-backdrop" id="decision-backdrop" hidden></div>
+
+    <section class="decision-modal" id="decision-modal" hidden aria-label="OCC decision board">
+        <header>
+            <div>
+                <h2>OCC Decision Board</h2>
+                <p>Prioritized recommendations generated from live ADS-B telemetry</p>
+            </div>
+            <button type="button" id="decisions-close" title="Close">&times;</button>
+        </header>
+        <div class="decision-list" id="decision-list"></div>
+    </section>
+
+    <script>
+        const q = id => document.getElementById(id);
+
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+        ));
+
+        // ---------- MAP ----------
+        const map = L.map('map', { zoomControl: false }).setView([-2.5, 118], 5);
+
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18,
+            attribution: 'Imagery © Esri'
+        }).addTo(map);
+
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18,
+            attribution: 'Labels © Esri'
+        }).addTo(map);
+
+        // ---------- AIRCRAFT ICON ----------
+        const PLANE_PATH = 'M21 16v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z';
+        const planeIcon = L.divIcon({
+            className: 'plane-marker',
+            html: `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${PLANE_PATH}"/></svg>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            tooltipAnchor: [0, -14]
+        });
+
+        // ---------- STATE ----------
+        const planes = new Map();
+        const state = { selected: null, filter: 'all', fitted: false, lastUpdateAt: 0 };
+
+        // ---------- HELPERS ----------
+        function bearingDegrees(from, to) {
+            const toRad = d => d * Math.PI / 180;
+            const toDeg = r => r * 180 / Math.PI;
+            const lat1 = toRad(from[0]), lat2 = toRad(to[0]);
+            const dLon = toRad(to[1] - from[1]);
+            const y = Math.sin(dLon) * Math.cos(lat2);
+            const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+            if (Math.abs(x) < 1e-9 && Math.abs(y) < 1e-9) return null;
+            return (toDeg(Math.atan2(y, x)) + 360) % 360;
+        }
+
+        const ft = m => m == null ? null : m * 3.28084;
+        const kts = ms => ms == null ? null : ms * 1.94384;
+        const fpm = ms => ms == null ? null : ms * 196.85;
+        const num = v => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+
+        function phaseOf(f) {
+            if (f.onGround) return { label: 'ON GROUND', cls: 'ground' };
+            const vs = f.verticalRate ?? 0;
+            if (vs > 0.5) return { label: 'CLIMBING', cls: 'climb' };
+            if (vs < -0.5) return { label: 'DESCENDING', cls: 'descent' };
+            return { label: 'CRUISING', cls: 'cruise' };
+        }
+
+        function styleFor(p, key) {
+            if (key === state.selected) return { color: '#89C765', weight: 3, opacity: 1 };
+            const f = p.data;
+            if (!f.onGround && (f.verticalRate ?? 0) > 0.5) return { color: '#00e676', weight: 2, opacity: .9 };
+            if (!f.onGround && (f.verticalRate ?? 0) < -0.5) return { color: '#ff5252', weight: 2, opacity: .9 };
+            return { color: '#ffd54a', weight: 2, opacity: .85 };
+        }
+
+        function matchesFilter(f) {
+            switch (state.filter) {
+                case 'climb': return !f.onGround && (f.verticalRate ?? 0) > 0.5;
+                case 'descent': return !f.onGround && (f.verticalRate ?? 0) < -0.5;
+                case 'ground': return !!f.onGround;
+                default: return true;
+            }
+        }
+
+        function mapPadding() {
+            const left = window.innerWidth >= 700 ? 400 : 20;
+            return { paddingTopLeft: [left, 70], paddingBottomRight: [60, 100] };
+        }
+
+        // ---------- PLANE UPDATES ----------
+        function updatePlane(f) {
+            const key = f.icao24;
+            const pos = [f.latitude, f.longitude];
+            let p = planes.get(key);
+
+            if (!p) {
+                const marker = L.marker(pos, {
+                    icon: planeIcon,
+                    rotationAngle: f.heading ?? 0,
+                    rotationOrigin: 'center'
+                }).addTo(map);
+
+                marker.bindTooltip(f.callSign || 'CTV', {
+                    direction: 'top',
+                    offset: [0, -14],
+                    className: 'flight-label'
+                });
+                marker.on('click', () => selectFlight(key));
+
+                const path = L.polyline([], { color: '#ffd54a', weight: 2, opacity: .85 }).addTo(map);
+
+                p = {
+                    data: f,
+                    marker,
+                    path,
+                    coords: [],
+                    history: [],
+                    firstSeenAt: Date.now(),
+                    lastSeenAt: Date.now()
+                };
+                planes.set(key, p);
+            }
+
+            const prev = p.coords.length ? p.coords[p.coords.length - 1] : null;
+            const track = (prev ? bearingDegrees(prev, pos) : null) ?? f.heading ?? 0;
+
+            p.data = f;
+            p.lastSeenAt = Date.now();
+            p.coords.push(pos);
+            if (p.coords.length > 60) p.coords.shift();
+
+            p.history.push({
+                time: new Date().toLocaleTimeString('en-GB'),
+                alt: f.altitude,
+                vel: f.velocity
+            });
+            if (p.history.length > 8) p.history.shift();
+
+            p.marker.setLatLng(pos);
+            p.marker.setRotationAngle(track);
+            p.marker.setTooltipContent(f.callSign || 'CTV');
+            p.path.setLatLngs(p.coords);
+        }
+
+        function applyFilter() {
+            planes.forEach((p, key) => {
+                const visible = key === state.selected || matchesFilter(p.data);
+
+                if (visible) {
+                    if (!map.hasLayer(p.marker)) p.marker.addTo(map);
+                    if (!map.hasLayer(p.path)) p.path.addTo(map);
+                } else {
+                    if (map.hasLayer(p.marker)) map.removeLayer(p.marker);
+                    if (map.hasLayer(p.path)) map.removeLayer(p.path);
+                }
+
+                p.path.setStyle(styleFor(p, key));
+
+                const el = p.marker.getElement();
+                if (el) {
+                    const level = (p.data.decision && p.data.decision.level || 'NORMAL').toLowerCase();
+                    el.classList.toggle('selected', key === state.selected);
+                    el.classList.toggle('risk-critical', level === 'critical');
+                    el.classList.toggle('risk-warning', level === 'warning');
+                }
+            });
+
+            updateCount();
+        }
+
+        function updateCount() {
+            let visible = 0;
+            planes.forEach(p => { if (map.hasLayer(p.marker)) visible++; });
+            q('count-text').textContent = `${visible} aircraft live`;
+        }
+
+        function selectFlight(key, zoom = false) {
+            const p = planes.get(key);
+            if (!p) return;
+
+            state.selected = key;
+            applyFilter();
+            renderPanel(p);
+
+            const latlng = p.marker.getLatLng();
+            if (zoom) {
+                map.flyTo(latlng, Math.max(map.getZoom(), 7), { duration: .8 });
+            } else {
+                map.panInside(latlng, mapPadding());
+            }
+        }
+
+        function fitAll(maxZoom = 7) {
+            const pts = [];
+            planes.forEach(p => { if (map.hasLayer(p.marker)) pts.push(p.marker.getLatLng()); });
+
+            if (!pts.length) {
+                map.setView([-2.5, 118], 5);
+                return;
+            }
+
+            map.fitBounds(L.latLngBounds(pts), { ...mapPadding(), maxZoom });
+        }
+
+        // ---------- PANEL ----------
+        function renderPanel(p) {
+            const f = p.data;
+            const phase = phaseOf(f);
+
+            q('det-callsign').textContent = (f.callSign || 'CTV').trim();
+            q('det-hex').textContent = `HEX ${(f.icao24 || '—').toUpperCase()}`;
+
+            const phaseEl = q('det-phase');
+            phaseEl.textContent = phase.label;
+            phaseEl.className = `phase ${phase.cls}`;
+
+            q('det-alt').innerHTML = f.altitude != null ? `${num(ft(f.altitude))} <small>ft</small>` : '—';
+            q('det-speed').innerHTML = f.velocity != null ? `${num(kts(f.velocity))} <small>kts</small>` : '—';
+            q('det-vs').innerHTML = f.verticalRate != null
+                ? `${f.verticalRate > 0 ? '+' : ''}${num(fpm(f.verticalRate))} <small>ft/min</small>`
+                : '—';
+
+            q('det-updated').innerHTML = `<i class="fa-solid fa-clock"></i> Updated ${new Date().toLocaleTimeString('en-GB')}`;
+            q('det-country').textContent = f.originCountry || '—';
+
+            q('det-lat').textContent = f.latitude != null ? Number(f.latitude).toFixed(4) : '—';
+            q('det-lon').textContent = f.longitude != null ? Number(f.longitude).toFixed(4) : '—';
+            q('det-hdg').textContent = f.heading != null ? `${Math.round(f.heading)}°` : '—';
+            q('det-squawk').textContent = f.squawk || '—';
+            q('det-baro').textContent = f.altitude != null ? `${num(ft(f.altitude))} ft` : '—';
+            q('det-geo').textContent = f.geoAltitude != null ? `${num(ft(f.geoAltitude))} ft` : '—';
+            q('det-ground').textContent = f.onGround ? 'Yes' : 'No';
+            q('det-icao').textContent = (f.icao24 || '—').toUpperCase();
+
+            const mins = Math.max(0, Math.round((Date.now() - p.firstSeenAt) / 60000));
+            q('det-first').textContent = mins < 1 ? 'Just now' : `${mins} min ago`;
+
+            updateRoute(f.callSign || '');
+            renderRecent(p);
+            renderDecision(p);
+        }
+
+        // Rute referensi per callsign dari adsbdb.com; disimpan di cache klien.
+        const routeCache = new Map();
+        let routeRequestCs = '';
+
+        async function updateRoute(callsign) {
+            const el = q('det-route');
+            const cs = (callsign || '').trim().toUpperCase();
+            routeRequestCs = cs;
+
+            if (!cs) {
+                el.textContent = '—';
+                el.title = '';
+                return;
+            }
+
+            if (routeCache.has(cs)) {
+                const r = routeCache.get(cs);
+                el.textContent = r ? `${r.origin.iata || r.origin.icao} → ${r.destination.iata || r.destination.icao}` : '—';
+                el.title = r ? `${r.origin.name} → ${r.destination.name}` : '';
+                return;
+            }
+
+            el.textContent = '…';
+            try {
+                const res = await fetch(`/api/route?callsign=${encodeURIComponent(cs)}`);
+                const data = res.ok ? await res.json() : null;
+                routeCache.set(cs, data);
+
+                if (routeRequestCs !== cs) return;
+                if (data) {
+                    el.textContent = `${data.origin.iata || data.origin.icao} → ${data.destination.iata || data.destination.icao}`;
+                    el.title = `${data.origin.name} → ${data.destination.name}`;
+                } else {
+                    el.textContent = '—';
+                    el.title = '';
+                }
+            } catch (_) {
+                if (routeRequestCs === cs) {
+                    el.textContent = '—';
+                    el.title = '';
+                }
+            }
+        }
+
+        function renderDecision(p) {
+            const d = p.data.decision;
+            const level = (d && d.level || 'NORMAL').toLowerCase();
+
+            q('decision-level').textContent = (d && d.level) || 'NORMAL';
+            q('decision-level').className = `decision-badge ${level}`;
+            q('decision-score').textContent = `risk ${d ? d.riskScore : 0}/100`;
+            q('decision-headline').textContent = (d && d.headline) || 'Awaiting decision engine';
+            q('decision-reasons').innerHTML = (d && d.reasons || [])
+                .slice(0, 4)
+                .map(reason => `<li>${esc(reason)}</li>`)
+                .join('');
+            q('decision-action-box').className = `decision-action-box ${level}`;
+            q('decision-actions').textContent = (d && d.actions && d.actions[0]) || 'Continue monitoring.';
+            q('decision-impact').textContent = (d && d.impact) || '';
+            q('decision-stamp').textContent = d && d.generatedAt
+                ? new Date(d.generatedAt).toLocaleTimeString('en-GB')
+                : 'rule engine';
+        }
+
+        function renderDecisionBoard() {
+            const list = q('decision-list');
+            const rows = [...planes.entries()]
+                .map(([key, p]) => ({
+                    key,
+                    p,
+                    d: p.data.decision || { level: 'NORMAL', riskScore: 0, headline: 'Awaiting decision engine', reasons: [], actions: [] }
+                }))
+                .sort((a, b) => (b.d.riskScore || 0) - (a.d.riskScore || 0)
+                    || (a.p.data.callSign || '').localeCompare(b.p.data.callSign || ''));
+
+            const actionable = rows.filter(r => r.d.level === 'CRITICAL' || r.d.level === 'WARNING').length;
+            const hasCritical = rows.some(r => r.d.level === 'CRITICAL');
+            const btn = q('decisions-open');
+
+            q('decisions-count').textContent = actionable;
+            btn.classList.toggle('has-critical', hasCritical);
+            btn.classList.toggle('has-warning', !hasCritical && actionable > 0);
+
+            if (!rows.length) {
+                list.innerHTML = '<div class="empty-msg">No aircraft decisions yet…</div>';
+                return;
+            }
+
+            list.innerHTML = rows.map(({ key, p, d }) => {
+                const level = (d.level || 'NORMAL').toLowerCase();
+                const reason = (d.reasons && d.reasons[0]) || '';
+                const action = (d.actions && d.actions[0]) || 'Continue monitoring.';
+                return `<div class="decision-row ${level}" data-key="${esc(key)}">
+                    <div class="row-top">
+                        <b>${esc(p.data.callSign || 'CTV')}</b>
+                        <span class="decision-badge ${level}">${esc(d.level || 'NORMAL')} · ${d.riskScore ?? 0}</span>
+                    </div>
+                    <div class="row-sub">${esc(d.headline || 'Nominal operations')}</div>
+                    <div class="row-action">${esc(reason)} ${esc(action)}</div>
+                </div>`;
+            }).join('');
+
+            list.querySelectorAll('.decision-row').forEach(el => {
+                el.addEventListener('click', () => {
+                    closeDecisionBoard();
+                    selectFlight(el.dataset.key, true);
+                });
+            });
+        }
+
+        function openDecisionBoard() {
+            renderDecisionBoard();
+            q('decision-backdrop').hidden = false;
+            q('decision-modal').hidden = false;
+        }
+
+        function closeDecisionBoard() {
+            q('decision-backdrop').hidden = true;
+            q('decision-modal').hidden = true;
+        }
+
+        function renderRecent(p) {
+            const list = q('recent-list');
+            if (!p.history.length) {
+                list.innerHTML = '<div class="empty-msg">Waiting for positions…</div>';
+                return;
+            }
+
+            list.innerHTML = p.history.slice().reverse().map(h => `
+                <div class="recent-row">
+                    <span class="t">${h.time}</span>
+                    <span class="a">${h.alt == null ? '—' : `${num(ft(h.alt))} ft`}</span>
+                    <span class="s">${h.vel == null ? '—' : `${num(kts(h.vel))} kts`}</span>
+                </div>`).join('');
+        }
+
+        function renderEmpty() {
+            ['det-callsign', 'det-hex', 'det-alt', 'det-speed', 'det-vs', 'det-lat', 'det-lon',
+                'det-hdg', 'det-squawk', 'det-baro', 'det-geo', 'det-ground', 'det-icao', 'det-first']
+                .forEach(id => { const el = q(id); if (el) el.textContent = '—'; });
+
+            q('det-phase').textContent = 'WAITING';
+            q('det-phase').className = 'phase';
+            q('det-updated').innerHTML = '<i class="fa-solid fa-clock"></i> Waiting for data';
+            q('det-country').textContent = '—';
+            q('recent-list').innerHTML = '<div class="empty-msg">Waiting for positions…</div>';
+
+            q('decision-level').textContent = 'WAITING';
+            q('decision-level').className = 'decision-badge normal';
+            q('decision-score').textContent = 'risk —';
+            q('decision-headline').textContent = 'Waiting for telemetry…';
+            q('decision-reasons').innerHTML = '';
+            q('decision-action-box').className = 'decision-action-box';
+            q('decision-actions').textContent = 'Continue monitoring.';
+            q('decision-impact').textContent = '';
+            q('decision-stamp').textContent = 'rule engine';
+        }
+
+        // ---------- DATA INGEST ----------
+        function ingest(list) {
+            if (!Array.isArray(list) || !list.length) return;
+
+            state.lastUpdateAt = Date.now();
+            list.forEach(f => {
+                if (!f || !f.icao24 || f.latitude == null || f.longitude == null) return;
+                updatePlane(f);
+            });
+
+            if (!state.fitted && planes.size) {
+                state.fitted = true;
+                applyFilter();
+                fitAll(5);
+            }
+
+            if (!state.selected && planes.size) {
+                selectFlight(planes.keys().next().value);
+            }
+
+            applyFilter();
+
+            if (state.selected && planes.has(state.selected)) {
+                renderPanel(planes.get(state.selected));
+            }
+
+            renderDecisionBoard();
+        }
+
+        // ---------- LIVE CONNECTION ----------
+        const conn = new signalR.HubConnectionBuilder()
+            .withUrl('/hub/flights')
+            .withAutomaticReconnect()
+            .build();
+
+        conn.on('flight_update', data => ingest(data));
+
+        conn.on('occ_alert', alert => {
+            const container = q('alert-container');
+            while (container.children.length >= 4) container.firstElementChild.remove();
+
+            const item = document.createElement('div');
+            item.className = 'alert-item';
+
+            const body = document.createElement('div');
+            const type = document.createElement('strong');
+            type.textContent = alert.type || 'ALERT';
+            const msg = document.createElement('div');
+            msg.className = 'msg';
+            msg.textContent = alert.message || '';
+            body.appendChild(type);
+            body.appendChild(msg);
+
+            const time = document.createElement('time');
+            time.textContent = new Date(alert.time).toLocaleTimeString('en-GB');
+
+            item.appendChild(body);
+            item.appendChild(time);
+            container.appendChild(item);
+
+            setTimeout(() => item.remove(), 20000);
+        });
+
+        function setLive(on) {
+            const pill = q('conn-pill');
+            pill.classList.toggle('offline', !on);
+            pill.lastElementChild.textContent = on ? 'LIVE' : 'RECONNECTING';
+        }
+
+        conn.onreconnecting(() => setLive(false));
+        conn.onreconnected(() => setLive(true));
+        conn.onclose(() => setLive(false));
+
+        conn.start().then(() => setLive(true)).catch(() => setLive(false));
+
+        // Snapshot awal agar panel langsung terisi sebelum siklus polling berikutnya.
+        fetch('/api/flights')
+            .then(r => r.ok ? r.json() : [])
+            .then(list => { if (Array.isArray(list) && list.length) ingest(list); })
+            .catch(() => {});
+
+        // Tampilkan sumber data aktif: OpenSky atau fallback adsb.fi.
+        async function refreshSource() {
+            try {
+                const r = await fetch('/api/source', { cache: 'no-store' });
+                if (!r.ok) return;
+                const s = await r.json();
+                const label = s.source === 'adsb.fi' ? 'adsb.fi' : 'OpenSky';
+                q('data-source').textContent = label;
+                q('panel-source').innerHTML = `<i class="fa-solid fa-satellite-dish"></i> ${label === 'adsb.fi' ? 'adsb.fi' : 'OpenSky Network'}`;
+                if (s.pollIntervalSeconds) q('refresh-label').textContent = `Refresh ${s.pollIntervalSeconds}s`;
+            } catch (_) { }
+        }
+        refreshSource();
+        setInterval(refreshSource, 15000);
+
+        // ---------- UI EVENTS ----------
+        q('zoom-in').addEventListener('click', () => map.zoomIn());
+        q('zoom-out').addEventListener('click', () => map.zoomOut());
+        q('fit-all').addEventListener('click', () => fitAll());
+
+        q('decisions-open').addEventListener('click', openDecisionBoard);
+        q('decisions-close').addEventListener('click', closeDecisionBoard);
+        q('decision-backdrop').addEventListener('click', closeDecisionBoard);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDecisionBoard(); });
+
+        q('focus-selected').addEventListener('click', () => {
+            const p = planes.get(state.selected);
+            if (p) map.flyTo(p.marker.getLatLng(), Math.max(map.getZoom(), 7), { duration: .8 });
+        });
+
+        document.querySelectorAll('.tool[data-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.filter = btn.dataset.filter;
+                document.querySelectorAll('.tool[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
+                applyFilter();
+            });
+        });
+
+        q('search-input').addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+
+            const query = e.target.value.trim().toUpperCase();
+            if (!query) return;
+
+            let hit = null;
+            for (const [key, p] of planes) {
+                const callsign = (p.data.callSign || '').toUpperCase();
+                if (callsign === query) { hit = key; break; }
+                if (!hit && callsign.includes(query)) hit = key;
+            }
+
+            if (hit) {
+                selectFlight(hit, true);
+                e.target.blur();
+            } else {
+                const box = q('search-box');
+                box.classList.add('not-found');
+                setTimeout(() => box.classList.remove('not-found'), 900);
+            }
+        });
+
+        // ---------- CLOCK ----------
+        function tickClock() {
+            q('utc-clock').textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        // ---------- STALE AIRCRAFT CLEANUP ----------
+        setInterval(() => {
+            if (Date.now() - state.lastUpdateAt > 90000) return; // feed sedang terhenti
+
+            planes.forEach((p, key) => {
+                if (Date.now() - p.lastSeenAt < 120000) return;
+
+                if (map.hasLayer(p.marker)) map.removeLayer(p.marker);
+                if (map.hasLayer(p.path)) map.removeLayer(p.path);
+                planes.delete(key);
+
+                if (state.selected === key) {
+                    state.selected = null;
+                    if (planes.size) selectFlight(planes.keys().next().value);
+                    else { applyFilter(); renderEmpty(); }
+                }
+            });
+
+            applyFilter();
+        }, 15000);
+    </script>
+</body>
+</html>

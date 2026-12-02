@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "/5p681yn5dA=",
+  "dgSpecHash": "cIFjt1Uj7Wk=",
   "success": true,
-  "projectFilePath": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\OCCIntelligenceDecisionSystem.csproj",
+  "projectFilePath": "C:\\Users\\LENOVO\\Documents\\GitHub\\OCCIntelegentDeccision\\OCCIntelligenceDecisionSystem.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\LENOVO\\.nuget\\packages\\dapper\\2.1.72\\dapper.2.1.72.nupkg.sha512",
     "C:\\Users\\LENOVO\\.nuget\\packages\\microsoft.aspnetcore.authentication.abstractions\\2.3.0\\microsoft.aspnetcore.authentication.abstractions.2.3.0.nupkg.sha512",

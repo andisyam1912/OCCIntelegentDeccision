@@ -2669,11 +2669,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\OCCIntelligenceDecisionSystem.csproj",
+      "projectUniqueName": "C:\\Users\\LENOVO\\Documents\\GitHub\\OCCIntelegentDeccision\\OCCIntelligenceDecisionSystem.csproj",
       "projectName": "OCCIntelligenceDecisionSystem",
-      "projectPath": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\OCCIntelligenceDecisionSystem.csproj",
+      "projectPath": "C:\\Users\\LENOVO\\Documents\\GitHub\\OCCIntelegentDeccision\\OCCIntelligenceDecisionSystem.csproj",
       "packagesPath": "C:\\Users\\LENOVO\\.nuget\\packages\\",
-      "outputPath": "D:\\D\\CITILINK\\ANDI\\Aplikasi\\QG\\CL\\OCCIntelligenceDecisionSystem\\obj\\",
+      "outputPath": "C:\\Users\\LENOVO\\Documents\\GitHub\\OCCIntelegentDeccision\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
